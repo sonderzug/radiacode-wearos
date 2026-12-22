@@ -13,12 +13,14 @@ private typealias ResourcesFuture = ListenableFuture<Resources>
 abstract class RadiaCodeTileService : TileService() {
     protected abstract fun tile(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile
 
+    protected open fun tileResources(): Resources = emptyTileResources()
+
     final override fun onTileRequest(requestParams: RequestBuilders.TileRequest): TileFuture =
         tileExecutor.submit<TileBuilders.Tile> { tile(requestParams) }
 
     final override fun onTileResourcesRequest(
         requestParams: RequestBuilders.ResourcesRequest,
-    ): ResourcesFuture = Futures.immediateFuture(emptyTileResources())
+    ): ResourcesFuture = Futures.immediateFuture(tileResources())
 }
 
 class RatesTileService : RadiaCodeTileService() {
@@ -41,6 +43,8 @@ class StatusTileService : RadiaCodeTileService() {
         handleFindDeviceTileAction(this, requestParams)
         return buildStatusTile(requestParams, this)
     }
+
+    override fun tileResources(): Resources = statusTileResources()
 }
 
 class TrackTileService : RadiaCodeTileService() {

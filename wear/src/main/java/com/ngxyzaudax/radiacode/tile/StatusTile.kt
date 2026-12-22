@@ -8,6 +8,9 @@ import androidx.wear.protolayout.LayoutElementBuilders.Box
 import androidx.wear.protolayout.LayoutElementBuilders.Column
 import androidx.wear.protolayout.LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
+import androidx.wear.protolayout.ResourceBuilders.AndroidImageResourceByResId
+import androidx.wear.protolayout.ResourceBuilders.ImageResource
+import androidx.wear.protolayout.ResourceBuilders.Resources
 import androidx.wear.protolayout.material3.ButtonColors
 import androidx.wear.protolayout.material3.CardColors
 import androidx.wear.protolayout.material3.DataCardStyle.Companion.defaultCompactDataCardStyle
@@ -37,6 +40,7 @@ private const val CARD_ELEVATED_ARGB: Int = 0xFF0D0F13.toInt()
 private const val GRID_GAP_DP: Float = 4f
 private const val GRID_RATIO: Float = 0.82f
 private const val FIND_BUTTON_HEIGHT_DP: Float = 48f
+internal const val FIND_DEVICE_ICON_RESOURCE_ID: String = "find_device_icon"
 
 private data class StatusCell(val value: String, val label: String, val color: Color)
 
@@ -87,12 +91,27 @@ private fun MaterialScope.statusGrid(reading: LiveReading): LayoutElement =
                         ),
                         horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
                         iconContent = {
-                            icon(protoLayoutResourceId = R.drawable.ic_find_device)
+                            icon(protoLayoutResourceId = FIND_DEVICE_ICON_RESOURCE_ID)
                         },
                         labelContent = { text("Find".layoutString) },
                     )
                 }
             },
+        )
+        .build()
+
+internal fun statusTileResources(): Resources =
+    Resources.Builder()
+        .setVersion(TILE_RESOURCES_VERSION)
+        .addIdToImageMapping(FIND_DEVICE_ICON_RESOURCE_ID, androidDrawableResource(R.drawable.ic_find_device))
+        .build()
+
+private fun androidDrawableResource(resourceId: Int): ImageResource =
+    ImageResource.Builder()
+        .setAndroidResourceByResId(
+            AndroidImageResourceByResId.Builder()
+                .setResourceId(resourceId)
+                .build(),
         )
         .build()
 
