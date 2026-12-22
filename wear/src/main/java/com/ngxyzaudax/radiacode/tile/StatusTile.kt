@@ -85,7 +85,7 @@ private fun MaterialScope.statusGrid(reading: LiveReading): LayoutElement =
                             text("FIND DEVICE".layoutString, typography = LABEL_MEDIUM)
                         },
                     )
-                },
+                }
             },
         )
         .build()
