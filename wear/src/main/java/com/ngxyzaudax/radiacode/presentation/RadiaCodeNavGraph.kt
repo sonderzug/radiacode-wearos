@@ -52,7 +52,10 @@ fun RadiaCodeNavGraph(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(settings.stopServiceWhenInactive, settings.autoReconnect) {
+        if (settings.stopServiceWhenInactive && DevicePermissions.hasAll(context)) {
+            viewModel.appForeground(context)
+        }
         if (settings.autoReconnect && DevicePermissions.hasAll(context) && !reading.connected) {
             viewModel.autoConnect(context)
         }

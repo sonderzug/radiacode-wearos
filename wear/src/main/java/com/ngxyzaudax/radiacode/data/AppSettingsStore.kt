@@ -21,6 +21,7 @@ data class AppSettings(
     val autoReconnect: Boolean = true,
     val useNanoSvH: Boolean = false,
     val showPersistentNotification: Boolean = true,
+    val stopServiceWhenInactive: Boolean = false,
 )
 
 class AppSettingsStore(private val context: Context) {
@@ -36,6 +37,7 @@ class AppSettingsStore(private val context: Context) {
             prefs[Keys.autoReconnect] = next.autoReconnect
             prefs[Keys.useNanoSvH] = next.useNanoSvH
             prefs[Keys.showPersistentNotification] = next.showPersistentNotification
+            prefs[Keys.stopServiceWhenInactive] = next.stopServiceWhenInactive
         }
     }
 
@@ -50,6 +52,7 @@ class AppSettingsStore(private val context: Context) {
             autoReconnect = prefs[Keys.autoReconnect] ?: true,
             useNanoSvH = prefs[Keys.useNanoSvH] ?: false,
             showPersistentNotification = prefs[Keys.showPersistentNotification] ?: true,
+            stopServiceWhenInactive = prefs[Keys.stopServiceWhenInactive] ?: false,
         )
 
     private object Keys {
@@ -60,5 +63,6 @@ class AppSettingsStore(private val context: Context) {
         val autoReconnect = booleanPreferencesKey("auto_reconnect")
         val useNanoSvH = booleanPreferencesKey("use_nano_sv_h")
         val showPersistentNotification = booleanPreferencesKey("show_persistent_notification")
+        val stopServiceWhenInactive = booleanPreferencesKey("stop_service_when_inactive")
     }
 }

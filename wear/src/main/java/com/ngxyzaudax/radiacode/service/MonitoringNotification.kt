@@ -17,7 +17,9 @@ internal object MonitoringNotification {
     private const val VISIBLE_CHANNEL_ID = "radiacode_monitor"
     private const val HIDDEN_CHANNEL_ID = "radiacode_monitor_hidden"
     const val NOTIFICATION_ID = 1
-    private var lastPostedText: String? = null
+    private data class PostedNotificationState(val text: String, val showPersistentNotification: Boolean)
+
+    private var lastPostedState: PostedNotificationState? = null
 
     fun createChannel(context: Context): Unit {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -46,8 +48,12 @@ internal object MonitoringNotification {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = statusText(context, reading)
-        lastPostedText = text
+        val text = if (showPersistentNotification) {
+            statusText(context, reading)
+        } else {
+            context.getString(R.string.monitoring_active)
+        }
+        lastPostedState = PostedNotificationState(text, showPersistentNotification)
         val channelId = if (showPersistentNotification) VISIBLE_CHANNEL_ID else HIDDEN_CHANNEL_ID
         val builder = NotificationCompat.Builder(context, channelId)
             .setContentTitle(context.getString(R.string.app_name))
@@ -71,7 +77,12 @@ internal object MonitoringNotification {
         reading: LiveReading,
         showPersistentNotification: Boolean,
     ): Unit {
-        if (statusText(context, reading) == lastPostedText) return
+        val text = if (showPersistentNotification) {
+            statusText(context, reading)
+        } else {
+            context.getString(R.string.monitoring_active)
+        }
+        if (PostedNotificationState(text, showPersistentNotification) == lastPostedState) return
         context.getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_ID, build(context, reading, showPersistentNotification))
     }

@@ -100,6 +100,11 @@ class MainViewModel(private val app: RadiaCodeApp) : ViewModel() {
         sendServiceAction(context, MonitoringService.ACTION_AUTO_CONNECT)
     }
 
+    fun appForeground(context: Context): Unit {
+        if (!settings.value.stopServiceWhenInactive) return
+        sendServiceAction(context, MonitoringService.ACTION_APP_FOREGROUND)
+    }
+
     fun startTrack(context: Context): Unit {
         viewModelScope.launch {
             if (prepareService(context)) {

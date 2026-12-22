@@ -47,6 +47,7 @@ class RadiaCodeSession(
     private var connectedLabel: String? = null
     private var carryStatus: DeviceStatus = DeviceStatus(null, null, null, false, null)
     private var carryAccumulated: AccumulatedDose? = null
+    private var loggedDataBufDiagnostic: Boolean = false
     private var sawRareData: Boolean = false
     private val connectMutex = Mutex()
 
@@ -134,6 +135,7 @@ class RadiaCodeSession(
                 _spectrumState.value = SpectrumState(null, null, specFormatVersion)
                 carryStatus = DeviceStatus(null, null, null, false, null)
                 carryAccumulated = null
+                loggedDataBufDiagnostic = false
                 sawRareData = false
                 runCatching { loadDeviceConfig() }
                     .onFailure { error -> RadiaLog.warn(component, "Config load failed ${error.message}") }
@@ -167,6 +169,7 @@ class RadiaCodeSession(
         _rssi.value = null
         carryStatus = DeviceStatus(null, null, null, false, null)
         carryAccumulated = null
+        loggedDataBufDiagnostic = false
         sawRareData = false
         _monitorState.value = MonitorState(emptyList(), null, carryStatus)
         _spectrumState.value = SpectrumState(null, null, 0)
@@ -265,6 +268,16 @@ class RadiaCodeSession(
     private suspend fun pollOnce(refreshSpectrum: Boolean) {
         val payload = readVirtString(VirtString.DataBuf)
         val frame = decodeDataBuf(payload)
+        if (!loggedDataBufDiagnostic) {
+            loggedDataBufDiagnostic = true
+            val parsedGroups = frame.records.joinToString { "${it.header.entity}/${it.header.group}" }
+            val stoppedAt = frame.stoppedAt?.let { "${it.entity}/${it.group} (${it.kind})" } ?: "none"
+            RadiaLog.info(
+                component,
+                "First DATA_BUF bytes=${payload.size} parsedGroups=[$parsedGroups] " +
+                    "stoppedAt=$stoppedAt remainingBytes=${frame.remainingBytes} rare=${frame.latestRare != null}",
+            )
+        }
         val now = System.currentTimeMillis()
         val newSamples = realTimeRecords(frame).map { record ->
             val timestampMs = wallClockMs(record.header.tsOffset, now)

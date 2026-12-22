@@ -7,6 +7,7 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import com.ngxyzaudax.radiacode.data.AppSettings
 import com.ngxyzaudax.radiacode.presentation.components.ScreenHeader
+import com.ngxyzaudax.radiacode.presentation.components.SettingSectionCaption
 import com.ngxyzaudax.radiacode.presentation.components.SettingOptionRow
 import com.ngxyzaudax.radiacode.presentation.components.SettingToggleRow
 
@@ -34,11 +35,28 @@ fun AppSettingsScreen(
                 SettingToggleRow(
                     this,
                     transformationSpec,
-                    "Show persistent notification",
+                    "Show dose in notification",
                     settings.showPersistentNotification,
                 ) { enabled ->
                     onUpdate { current -> current.copy(showPersistentNotification = enabled) }
                 }
+            }
+            item {
+                SettingToggleRow(
+                    this,
+                    transformationSpec,
+                    "Stop service when inactive",
+                    settings.stopServiceWhenInactive,
+                ) { enabled ->
+                    onUpdate { current -> current.copy(stopServiceWhenInactive = enabled) }
+                }
+            }
+            item {
+                SettingSectionCaption(
+                    this,
+                    transformationSpec,
+                    "When enabled, leaving the app stops monitoring. A Find complication/tile stops it after 5 minutes.",
+                )
             }
         }
     }

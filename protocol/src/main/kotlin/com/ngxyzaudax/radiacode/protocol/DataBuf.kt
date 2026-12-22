@@ -71,11 +71,14 @@ data class DataBufFrame(
     val records: List<DataBufRecord>,
     val realTimeRecords: List<RealTimeData>,
     val latestRare: RareData?,
+    val stoppedAt: RecordHeader?,
+    val remainingBytes: Int,
 )
 
 fun decodeDataBuf(data: ByteArray): DataBufFrame {
     val reader = ByteBufferReader(data)
     val records = mutableListOf<DataBufRecord>()
+    var stoppedAt: RecordHeader? = null
     while (reader.remaining() >= 7) {
         val seq = reader.readU8()
         val entity = reader.readU8()
@@ -83,12 +86,16 @@ fun decodeDataBuf(data: ByteArray): DataBufFrame {
         val tsOffset = reader.readI32Le()
         val kind = recordKindFromEntityGroup(entity, group)
         val header = RecordHeader(seq, kind, entity, group, tsOffset)
-        val record = parseRecordPayload(reader, header) ?: break
+        val record = parseRecordPayload(reader, header)
+        if (record == null) {
+            stoppedAt = header
+            break
+        }
         records.add(record)
     }
     val realTime = records.mapNotNull { (it as? DataBufRecord.RealTime)?.data }
     val latestRare = records.mapNotNull { (it as? DataBufRecord.Rare)?.data }.lastOrNull()
-    return DataBufFrame(records, realTime, latestRare)
+    return DataBufFrame(records, realTime, latestRare, stoppedAt, reader.remaining())
 }
 
 fun realTimeRecords(frame: DataBufFrame): List<RealTimeData> = frame.realTimeRecords

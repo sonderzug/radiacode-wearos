@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
+import com.ngxyzaudax.radiacode.AppForeground
 import com.ngxyzaudax.radiacode.RadiaCodeApp
 import com.ngxyzaudax.radiacode.alert.AlarmAlertCoordinator
 import com.ngxyzaudax.radiacode.alert.WatchAlerter
@@ -22,8 +23,10 @@ import com.ngxyzaudax.radiacode.track.TrackRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -43,6 +46,9 @@ class MonitoringService : LifecycleService() {
     private var foregroundStarted: Boolean = false
     private var autoReconnectEnabled: Boolean = true
     private var showPersistentNotification: Boolean = true
+    private var stopServiceWhenInactive: Boolean = false
+    private var inactivityStopJob: Job? = null
+    private var stopRequested: Boolean = false
     private var userDisconnected: Boolean = false
     private var autoConnectJob: Job? = null
     private var wasConnected: Boolean = false
@@ -59,9 +65,9 @@ class MonitoringService : LifecycleService() {
         alarmCoordinator = AlarmAlertCoordinator(WatchAlerter(this))
         MonitoringNotification.createChannel(this)
         observeSettings(app)
+        observeAppForeground()
         observeMonitor(app)
         observeConnection(app)
-        scheduleAutoConnect()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -94,6 +100,10 @@ class MonitoringService : LifecycleService() {
                 (application as RadiaCodeApp).scanUiStore.update(ScanUiState.Idle)
             }
             ACTION_AUTO_CONNECT -> scheduleAutoConnect()
+            ACTION_APP_FOREGROUND -> {
+                stopRequested = false
+                inactivityStopJob?.cancel()
+            }
             ACTION_START_TRACK -> trackSession.start()
             ACTION_STOP_TRACK -> trackSession.stop(this)
             ACTION_LOAD_CONFIG -> deviceScope.launch { loadConfig() }
@@ -101,10 +111,7 @@ class MonitoringService : LifecycleService() {
             ACTION_DOSE_RESET -> deviceScope.launch { session.doseReset() }
             ACTION_SPECTRUM_RESET -> deviceScope.launch { session.spectrumReset() }
             ACTION_SYNC_CLOCK -> deviceScope.launch { session.syncClock() }
-            ACTION_FIND_DEVICE -> deviceScope.launch {
-                runCatching { session.findDevice() }
-                    .onFailure { error -> RadiaLog.error(component, "Find device failed", error) }
-            }
+            ACTION_FIND_DEVICE -> startFindingDevice()
         }
         promoteToForegroundIfAllowed()
         return START_STICKY
@@ -146,6 +153,11 @@ class MonitoringService : LifecycleService() {
                 session.pollIntervalMs = settings.pollIntervalMs
                 session.monitorWindowMs = settings.monitorWindowMs
                 autoReconnectEnabled = settings.autoReconnect
+                stopServiceWhenInactive = settings.stopServiceWhenInactive
+                if (!stopServiceWhenInactive) {
+                    inactivityStopJob?.cancel()
+                    stopRequested = false
+                }
                 val notificationVisibilityChanged =
                     showPersistentNotification != settings.showPersistentNotification
                 showPersistentNotification = settings.showPersistentNotification
@@ -153,6 +165,23 @@ class MonitoringService : LifecycleService() {
                     updateForegroundNotification()
                 }
                 if (!autoReconnectEnabled) autoConnectJob?.cancel()
+                else scheduleAutoConnect()
+            }
+        }
+    }
+
+    private fun observeAppForeground(): Unit {
+        appWasForeground = AppForeground.isForeground
+        lifecycleScope.launch {
+            AppForeground.state.collect { isForeground ->
+                if (isForeground) {
+                    appWasForeground = true
+                    stopRequested = false
+                    inactivityStopJob?.cancel()
+                } else if (appWasForeground && stopServiceWhenInactive) {
+                    appWasForeground = false
+                    stopOnDemandService()
+                }
             }
         }
     }
@@ -279,6 +308,55 @@ class MonitoringService : LifecycleService() {
         updateForegroundNotification()
     }
 
+    private fun scheduleInactivityStop(): Unit {
+        if (AppForeground.isForeground) return
+        inactivityStopJob?.cancel()
+        inactivityStopJob = lifecycleScope.launch {
+            val settingsStore = (application as RadiaCodeApp).settingsStore
+            if (!settingsStore.settings.first().stopServiceWhenInactive) return@launch
+            delay(INACTIVITY_STOP_DELAY_MS)
+            if (settingsStore.settings.first().stopServiceWhenInactive && !AppForeground.isForeground) {
+                stopOnDemandService()
+            }
+        }
+    }
+
+    private fun stopOnDemandService(): Unit {
+        if (!stopServiceWhenInactive || stopRequested) return
+        stopRequested = true
+        inactivityStopJob?.cancel()
+        autoConnectJob?.cancel()
+        userDisconnected = true
+        deviceScope.launch {
+            runCatching { session.disconnect() }
+                .onFailure { error -> RadiaLog.warn(component, "Disconnect on idle failed ${error.message}") }
+            if (foregroundStarted) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                foregroundStarted = false
+            }
+            stopSelf()
+        }
+    }
+
+    private fun startFindingDevice(): Unit {
+        deviceScope.launch {
+            if (!session.monitorState.value.status.connected) {
+                autoConnectJob?.cancelAndJoin()
+                autoConnectJob = null
+                val app = application as RadiaCodeApp
+                val connected = AutoConnect.tryConnect(session, app.knownDeviceStore.list())
+                if (connected == null) {
+                    RadiaLog.warn(component, "Find device failed: no known device connected")
+                    scheduleInactivityStop()
+                    return@launch
+                }
+            }
+            runCatching { session.findDevice() }
+                .onFailure { error -> RadiaLog.error(component, "Find device failed", error) }
+            scheduleInactivityStop()
+        }
+    }
+
     private fun updateForegroundNotification(): Unit {
         val reading = (application as RadiaCodeApp).liveReadingStore.reading.value
         startForeground(
@@ -296,6 +374,7 @@ class MonitoringService : LifecycleService() {
         const val ACTION_CONNECT = "com.ngxyzaudax.radiacode.CONNECT"
         const val ACTION_DISCONNECT = "com.ngxyzaudax.radiacode.DISCONNECT"
         const val ACTION_AUTO_CONNECT = "com.ngxyzaudax.radiacode.AUTO_CONNECT"
+        const val ACTION_APP_FOREGROUND = "com.ngxyzaudax.radiacode.APP_FOREGROUND"
         const val ACTION_START_TRACK = "com.ngxyzaudax.radiacode.START_TRACK"
         const val ACTION_STOP_TRACK = "com.ngxyzaudax.radiacode.STOP_TRACK"
         const val ACTION_LOAD_CONFIG = "com.ngxyzaudax.radiacode.LOAD_CONFIG"
@@ -308,5 +387,8 @@ class MonitoringService : LifecycleService() {
         const val EXTRA_LABEL = "label"
         const val EXTRA_MODEL = "model"
         const val EXTRA_SERIAL = "serial"
+        private const val INACTIVITY_STOP_DELAY_MS: Long = 5 * 60 * 1_000
     }
+
+    private var appWasForeground: Boolean = false
 }

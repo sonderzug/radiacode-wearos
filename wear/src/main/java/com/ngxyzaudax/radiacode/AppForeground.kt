@@ -3,27 +3,32 @@ package com.ngxyzaudax.radiacode
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Tiles and complications are invisible while the app UI is on screen, so refreshing them there
- * only steals main thread time from rendering. This tracks whether any activity is resumed.
- */
 object AppForeground {
     private val resumedActivities = AtomicInteger(0)
+    private val _isForeground = MutableStateFlow(false)
 
     val isForeground: Boolean get() = resumedActivities.get() > 0
+    val state = _isForeground.asStateFlow()
 
     fun track(application: Application): Unit =
         application.registerActivityLifecycleCallbacks(callbacks)
 
     private val callbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: Activity): Unit {
-            resumedActivities.incrementAndGet()
+            if (resumedActivities.incrementAndGet() == 1) {
+                _isForeground.value = true
+            }
         }
 
         override fun onActivityPaused(activity: Activity): Unit {
-            resumedActivities.decrementAndGet()
+            if (resumedActivities.decrementAndGet() <= 0) {
+                resumedActivities.set(0)
+                _isForeground.value = false
+            }
         }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?): Unit = Unit

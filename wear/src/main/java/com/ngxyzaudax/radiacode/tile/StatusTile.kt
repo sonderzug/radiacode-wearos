@@ -6,22 +6,26 @@ import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders.Box
 import androidx.wear.protolayout.LayoutElementBuilders.Column
+import androidx.wear.protolayout.LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
 import androidx.wear.protolayout.material3.ButtonColors
 import androidx.wear.protolayout.material3.CardColors
 import androidx.wear.protolayout.material3.DataCardStyle.Companion.defaultCompactDataCardStyle
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.material3.Typography.BODY_EXTRA_SMALL
-import androidx.wear.protolayout.material3.Typography.LABEL_MEDIUM
 import androidx.wear.protolayout.material3.Typography.NUMERAL_EXTRA_SMALL
 import androidx.wear.protolayout.material3.buttonGroup
+import androidx.wear.protolayout.material3.button
+import androidx.wear.protolayout.material3.icon
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.material3.textDataCard
-import androidx.wear.protolayout.material3.textEdgeButton
+import androidx.wear.protolayout.layout.androidImageResource
+import androidx.wear.protolayout.layout.imageResource
 import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
+import com.ngxyzaudax.radiacode.R
 import com.ngxyzaudax.radiacode.complication.ComplicationReading
 import com.ngxyzaudax.radiacode.data.LiveReading
 import com.ngxyzaudax.radiacode.format.MetricSummary
@@ -75,15 +79,19 @@ private fun MaterialScope.statusGrid(reading: LiveReading): LayoutElement =
         .addContent(
             buttonGroup(height = dp(FIND_BUTTON_HEIGHT_DP), spacing = GRID_GAP_DP) {
                 buttonGroupItem {
-                    textEdgeButton(
+                    button(
                         onClick = reloadClickable(TILE_CLICK_FIND_DEVICE),
+                        width = expand(),
+                        height = expand(),
                         colors = ButtonColors(
                             containerColor = MetricPalette.safe.dim(0.18f),
                             labelColor = MetricPalette.safe.layoutColor(),
                         ),
-                        labelContent = {
-                            text("FIND DEVICE".layoutString, typography = LABEL_MEDIUM)
+                        horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+                        iconContent = {
+                            icon(resource = imageResource(androidImageResource(R.drawable.ic_find_device)))
                         },
+                        labelContent = { text("Find".layoutString) },
                     )
                 }
             },

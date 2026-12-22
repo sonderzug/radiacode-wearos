@@ -80,6 +80,14 @@ class DataBufTest {
     }
 
     @Test
+    fun recordsHeaderWhenDataBufParserStops() {
+        val frame = decodeDataBuf(byteArrayOf(0, 9, 9, 0, 0, 0, 0))
+        assertEquals(9, frame.stoppedAt?.entity)
+        assertEquals(9, frame.stoppedAt?.group)
+        assertEquals(0, frame.remainingBytes)
+    }
+
+    @Test
     fun decodeRealTimeRecord() {
         val payload = byteArrayOf(
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
