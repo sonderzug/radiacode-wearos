@@ -133,6 +133,17 @@
         </service>
 
         <service
+            android:name=".complication.FindDeviceComplicationService"
+            android:exported="true"
+            android:label="@string/complication_find_device_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="MONOCHROMATIC_IMAGE" />
+        </service>
+
+        <service
             android:name=".complication.DoseHistoryComplicationService"
             android:exported="true"
             android:label="@string/complication_history_label"

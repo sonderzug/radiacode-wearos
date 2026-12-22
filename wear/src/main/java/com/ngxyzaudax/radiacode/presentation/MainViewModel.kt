@@ -170,6 +170,10 @@ class MainViewModel(private val app: RadiaCodeApp) : ViewModel() {
         sendServiceAction(context, MonitoringService.ACTION_SYNC_CLOCK)
     }
 
+    fun findDevice(context: Context): Unit {
+        sendServiceAction(context, MonitoringService.ACTION_FIND_DEVICE)
+    }
+
     private fun sendServiceAction(context: Context, action: String, block: (Intent.() -> Unit)? = null): Unit {
         viewModelScope.launch {
             if (!prepareService(context)) return@launch

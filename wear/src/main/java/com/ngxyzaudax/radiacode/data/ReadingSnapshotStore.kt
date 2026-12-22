@@ -70,8 +70,11 @@ class ReadingSnapshotStore(private val context: Context) {
             prefs[Keys.tracking] = if (reading.tracking) 1 else 0
             prefs[Keys.trackPointCount] = reading.trackPointCount
             reading.batteryPercent?.let { prefs[Keys.batteryPercent] = it }
+                ?: prefs.remove(Keys.batteryPercent)
             reading.temperatureC?.let { prefs[Keys.temperatureC] = it }
+                ?: prefs.remove(Keys.temperatureC)
             reading.rssiDbm?.let { prefs[Keys.rssiDbm] = it }
+                ?: prefs.remove(Keys.rssiDbm)
             writeAlarmLimits(prefs, reading.alarmLimits)
             writeHistory(prefs, reading.severityHistory)
             writeFloatList(prefs, Keys.doseRateHistory, reading.doseRateHistory)

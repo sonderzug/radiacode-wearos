@@ -179,6 +179,7 @@ fun RadiaCodeNavGraph(
             }
             composable(AppRoute.SettingsDeviceActions.route) {
                 DeviceActionsScreen(
+                    onFindDevice = { viewModel.findDevice(context) },
                     onSyncClock = { viewModel.syncClock(context) },
                     onLoadConfig = { viewModel.loadDeviceConfig(context) },
                 )

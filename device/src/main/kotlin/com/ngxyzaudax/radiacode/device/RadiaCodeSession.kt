@@ -196,6 +196,8 @@ class RadiaCodeSession(
         executeRaw(Command.SetTime, com.ngxyzaudax.radiacode.protocol.buildSetTimePayload())
     }
 
+    suspend fun findDevice(): Unit = deviceActions.findDevice()
+
     suspend fun readLatestRates(): Pair<Float, Float>? {
         val payload = readVirtString(VirtString.DataBuf)
         val frame = decodeDataBuf(payload)

@@ -33,4 +33,8 @@ internal class DeviceActions(
             throw ProtocolException("Device clock commit rejected")
         }
     }
+
+    suspend fun findDevice(): Unit {
+        vsfr.writeVsfr(VirtSfr.PlaySignal, 1)
+    }
 }

@@ -20,6 +20,7 @@ data class AppSettings(
     val monitorWindowMs: Long = 60_000,
     val autoReconnect: Boolean = true,
     val useNanoSvH: Boolean = false,
+    val showPersistentNotification: Boolean = true,
 )
 
 class AppSettingsStore(private val context: Context) {
@@ -34,6 +35,7 @@ class AppSettingsStore(private val context: Context) {
             prefs[Keys.monitorWindowMs] = next.monitorWindowMs.toInt()
             prefs[Keys.autoReconnect] = next.autoReconnect
             prefs[Keys.useNanoSvH] = next.useNanoSvH
+            prefs[Keys.showPersistentNotification] = next.showPersistentNotification
         }
     }
 
@@ -47,6 +49,7 @@ class AppSettingsStore(private val context: Context) {
             monitorWindowMs = prefs[Keys.monitorWindowMs]?.toLong() ?: 60_000,
             autoReconnect = prefs[Keys.autoReconnect] ?: true,
             useNanoSvH = prefs[Keys.useNanoSvH] ?: false,
+            showPersistentNotification = prefs[Keys.showPersistentNotification] ?: true,
         )
 
     private object Keys {
@@ -56,5 +59,6 @@ class AppSettingsStore(private val context: Context) {
         val monitorWindowMs = intPreferencesKey("monitor_window_ms")
         val autoReconnect = booleanPreferencesKey("auto_reconnect")
         val useNanoSvH = booleanPreferencesKey("use_nano_sv_h")
+        val showPersistentNotification = booleanPreferencesKey("show_persistent_notification")
     }
 }

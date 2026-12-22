@@ -37,8 +37,10 @@ class CountRateTileService : RadiaCodeTileService() {
 }
 
 class StatusTileService : RadiaCodeTileService() {
-    override fun tile(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile =
-        buildStatusTile(requestParams, this)
+    override fun tile(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
+        handleFindDeviceTileAction(this, requestParams)
+        return buildStatusTile(requestParams, this)
+    }
 }
 
 class TrackTileService : RadiaCodeTileService() {

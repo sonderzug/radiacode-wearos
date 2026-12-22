@@ -10,6 +10,7 @@ import com.ngxyzaudax.radiacode.service.MonitoringService
 
 internal const val TILE_CLICK_OPEN_APP: String = "open_app"
 internal const val TILE_CLICK_TOGGLE_TRACK: String = "toggle_track"
+internal const val TILE_CLICK_FIND_DEVICE: String = "find_device"
 
 private const val MAIN_ACTIVITY_CLASS: String = "com.ngxyzaudax.radiacode.presentation.MainActivity"
 
@@ -43,5 +44,12 @@ internal fun handleTrackTileAction(context: Context, requestParams: RequestBuild
     }
     context.startForegroundService(
         Intent(context, MonitoringService::class.java).setAction(action),
+    )
+}
+
+internal fun handleFindDeviceTileAction(context: Context, requestParams: RequestBuilders.TileRequest): Unit {
+    if (requestParams.currentState?.lastClickableId != TILE_CLICK_FIND_DEVICE) return
+    context.startForegroundService(
+        Intent(context, MonitoringService::class.java).setAction(MonitoringService.ACTION_FIND_DEVICE),
     )
 }

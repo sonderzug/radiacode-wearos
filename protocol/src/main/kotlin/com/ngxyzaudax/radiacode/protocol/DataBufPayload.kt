@@ -12,6 +12,7 @@ private const val WAVEFORM14_SAMPLE_BYTES: Int = 14
 private const val TEMPERATURE_OFFSET_RAW: Int = 2000
 private const val TEMPERATURE_SCALE: Float = 100f
 private const val BATTERY_SCALE: Float = 100f
+private const val DIRECT_BATTERY_MAX_RAW: Int = 100
 
 internal fun parseRecordPayload(reader: ByteBufferReader, header: RecordHeader): DataBufRecord? =
     when (header.kind) {
@@ -55,10 +56,17 @@ private fun parseRare(reader: ByteBufferReader, header: RecordHeader): RareData?
             durationSecs = duration,
             doseR = dose,
             temperatureC = (temperatureRaw - TEMPERATURE_OFFSET_RAW) / TEMPERATURE_SCALE,
-            batteryPercent = chargeRaw / BATTERY_SCALE,
+            batteryPercent = decodeBatteryPercent(chargeRaw),
             flags = flags,
         )
     }.getOrNull()
+
+private fun decodeBatteryPercent(chargeRaw: Int): Float =
+    if (chargeRaw <= DIRECT_BATTERY_MAX_RAW) {
+        chargeRaw.toFloat()
+    } else {
+        chargeRaw / BATTERY_SCALE
+    }.coerceIn(0f, 100f)
 
 /**
  * Waveform records carry a variable payload, so their length must be read from the record itself.

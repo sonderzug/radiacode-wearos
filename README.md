@@ -66,8 +66,8 @@ All screenshots below were captured directly from a Galaxy Watch connected to a 
 | **Device** | Detector battery, temperature, BLE signal, model and firmware; scan and switch devices |
 | **GPS tracks** | Records dose rate along a GPS path into `.rctrk` files on the watch |
 | **Track export** | Built-in HTTP server with a QR code - scan it with any phone on the same Wi-Fi to download tracks |
-| **Tiles** | Rates, Dose rate, Count rate, Accumulated dose, Status and Track (with GPS fix status and START/STOP) |
-| **Complications** | Dose rate, count rate, accumulated dose, tracking, battery, temperature, signal, dose history and rate graphs |
+| **Tiles** | Rates, Dose rate, Count rate, Accumulated dose, Status (with FIND DEVICE) and Track (with GPS fix status and START/STOP) |
+| **Complications** | Dose rate, count rate, accumulated dose, tracking, battery, temperature, signal, dose history, rate graphs and a find-device symbol |
 | **Watch face** | Watch Face Format face with digital or analog layout and a configurable accent color |
 | **Alarms** | Two-level dose rate, count rate and accumulated dose alarms using the detector thresholds, with vibration on the wrist |
 | **Settings** | Alarms, units, display, signal events and device actions, written straight to the detector |

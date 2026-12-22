@@ -1,6 +1,6 @@
 package com.ngxyzaudax.radiacode.device
 
-fun validBattery(value: Float): Boolean = value in 0f..150f
+fun validBattery(value: Float): Boolean = value in 0f..100f
 
 fun validTemperature(value: Float): Boolean = value in -40f..85f
 

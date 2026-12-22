@@ -1,6 +1,9 @@
 package com.ngxyzaudax.radiacode.protocol
 
 import kotlin.math.abs
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,9 +40,45 @@ class FramingTest {
         assertTrue(result != null)
         assertEquals(8, result!!.size)
     }
+
+    @Test
+    fun playSignalWriteUsesLocatorRegister() {
+        assertArrayEquals(
+            byteArrayOf(
+                0xE1.toByte(), 0x05, 0, 0,
+                1, 0, 0, 0,
+            ),
+            virtSfrWriteArgs(VirtSfr.PlaySignal, 1),
+        )
+    }
 }
 
 class DataBufTest {
+    private fun u16(value: Int): ByteArray =
+        ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN).putShort(value.toShort()).array()
+
+    private fun u32(value: Int): ByteArray =
+        ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value).array()
+
+    private fun f32(value: Float): ByteArray =
+        ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value).array()
+
+    private fun rarePayload(chargeRaw: Int): ByteArray =
+        byteArrayOf(1, 0, 3) + u32(0) +
+            u32(120) + f32(0.00125f) + u16(2500) + u16(chargeRaw) + u16(0)
+
+    @Test
+    fun decodeRareBatteryScaledPercent() {
+        val frame = decodeDataBuf(rarePayload(8600))
+        assertEquals(86f, frame.latestRare!!.batteryPercent, 0.001f)
+    }
+
+    @Test
+    fun decodeRareBatteryDirectPercent() {
+        val frame = decodeDataBuf(rarePayload(86))
+        assertEquals(86f, frame.latestRare!!.batteryPercent, 0.001f)
+    }
+
     @Test
     fun decodeRealTimeRecord() {
         val payload = byteArrayOf(

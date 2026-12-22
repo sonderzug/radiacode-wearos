@@ -10,6 +10,7 @@ import com.ngxyzaudax.radiacode.presentation.components.SettingOptionRow
 
 @Composable
 fun DeviceActionsScreen(
+    onFindDevice: () -> Unit,
     onSyncClock: () -> Unit,
     onLoadConfig: () -> Unit,
 ): Unit {
@@ -18,6 +19,7 @@ fun DeviceActionsScreen(
     ScreenScaffold(scrollState = listState) { padding ->
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             item { ScreenHeader(this, transformationSpec, "Device") }
+            item { SettingOptionRow(this, transformationSpec, "Find device", onFindDevice) }
             item { SettingOptionRow(this, transformationSpec, "Load from device", onLoadConfig) }
             item { SettingOptionRow(this, transformationSpec, "Sync clock", onSyncClock) }
         }

@@ -39,6 +39,7 @@ enum class VirtSfr(val id: Int) {
     LedsCtrl(0x0540),
     LedsOn(0x0545),
     AlarmMode(0x05E0),
+    PlaySignal(0x05E1),
     DrLev1UrH(0x8000),
     DrLev2UrH(0x8001),
     DsUnits(0x8004),

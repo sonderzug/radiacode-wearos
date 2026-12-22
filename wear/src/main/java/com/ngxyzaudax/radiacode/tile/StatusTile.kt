@@ -7,14 +7,17 @@ import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders.Box
 import androidx.wear.protolayout.LayoutElementBuilders.Column
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
+import androidx.wear.protolayout.material3.ButtonColors
 import androidx.wear.protolayout.material3.CardColors
 import androidx.wear.protolayout.material3.DataCardStyle.Companion.defaultCompactDataCardStyle
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.material3.Typography.BODY_EXTRA_SMALL
+import androidx.wear.protolayout.material3.Typography.LABEL_MEDIUM
 import androidx.wear.protolayout.material3.Typography.NUMERAL_EXTRA_SMALL
 import androidx.wear.protolayout.material3.buttonGroup
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.material3.textDataCard
+import androidx.wear.protolayout.material3.textEdgeButton
 import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.RequestBuilders
@@ -31,6 +34,7 @@ import com.ngxyzaudax.radiacode.presentation.theme.MetricPalette
 private const val CARD_ELEVATED_ARGB: Int = 0xFF0D0F13.toInt()
 private const val GRID_GAP_DP: Float = 4f
 private const val GRID_RATIO: Float = 0.82f
+private const val FIND_BUTTON_HEIGHT_DP: Float = 48f
 
 private data class StatusCell(val value: String, val label: String, val color: Color)
 
@@ -65,6 +69,23 @@ private fun MaterialScope.statusGrid(reading: LiveReading): LayoutElement =
             buttonGroup(height = expand(), spacing = GRID_GAP_DP) {
                 buttonGroupItem { statusCard(batterySummary(reading).toCell()) }
                 buttonGroupItem { statusCard(temperatureSummary(reading).toCell()) }
+            },
+        )
+        .addContent(verticalGap(GRID_GAP_DP))
+        .addContent(
+            buttonGroup(height = dp(FIND_BUTTON_HEIGHT_DP), spacing = GRID_GAP_DP) {
+                buttonGroupItem {
+                    textEdgeButton(
+                        onClick = reloadClickable(TILE_CLICK_FIND_DEVICE),
+                        colors = ButtonColors(
+                            containerColor = MetricPalette.safe.dim(0.18f),
+                            labelColor = MetricPalette.safe.layoutColor(),
+                        ),
+                        labelContent = {
+                            text("FIND DEVICE".layoutString, typography = LABEL_MEDIUM)
+                        },
+                    )
+                },
             },
         )
         .build()

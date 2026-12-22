@@ -42,6 +42,7 @@ class MonitoringService : LifecycleService() {
     private lateinit var alarmCoordinator: AlarmAlertCoordinator
     private var foregroundStarted: Boolean = false
     private var autoReconnectEnabled: Boolean = true
+    private var showPersistentNotification: Boolean = true
     private var userDisconnected: Boolean = false
     private var autoConnectJob: Job? = null
     private var wasConnected: Boolean = false
@@ -100,6 +101,10 @@ class MonitoringService : LifecycleService() {
             ACTION_DOSE_RESET -> deviceScope.launch { session.doseReset() }
             ACTION_SPECTRUM_RESET -> deviceScope.launch { session.spectrumReset() }
             ACTION_SYNC_CLOCK -> deviceScope.launch { session.syncClock() }
+            ACTION_FIND_DEVICE -> deviceScope.launch {
+                runCatching { session.findDevice() }
+                    .onFailure { error -> RadiaLog.error(component, "Find device failed", error) }
+            }
         }
         promoteToForegroundIfAllowed()
         return START_STICKY
@@ -141,6 +146,12 @@ class MonitoringService : LifecycleService() {
                 session.pollIntervalMs = settings.pollIntervalMs
                 session.monitorWindowMs = settings.monitorWindowMs
                 autoReconnectEnabled = settings.autoReconnect
+                val notificationVisibilityChanged =
+                    showPersistentNotification != settings.showPersistentNotification
+                showPersistentNotification = settings.showPersistentNotification
+                if (foregroundStarted && notificationVisibilityChanged) {
+                    updateForegroundNotification()
+                }
                 if (!autoReconnectEnabled) autoConnectJob?.cancel()
             }
         }
@@ -191,7 +202,11 @@ class MonitoringService : LifecycleService() {
                 snapshotPublisher.publish(updated)
                 alarmCoordinator.onReading(updated, config)
                 if (foregroundStarted) {
-                    MonitoringNotification.update(this@MonitoringService, updated)
+                    MonitoringNotification.update(
+                        this@MonitoringService,
+                        updated,
+                        showPersistentNotification,
+                    )
                 }
                 pushComplicationUpdates()
                 TileUpdatePusher.pushAll(this@MonitoringService)
@@ -261,8 +276,15 @@ class MonitoringService : LifecycleService() {
     private fun promoteToForegroundIfAllowed(): Unit {
         if (foregroundStarted) return
         if (!DevicePermissions.canStartBleForeground(this)) return
+        updateForegroundNotification()
+    }
+
+    private fun updateForegroundNotification(): Unit {
         val reading = (application as RadiaCodeApp).liveReadingStore.reading.value
-        startForeground(MonitoringNotification.NOTIFICATION_ID, MonitoringNotification.build(this, reading))
+        startForeground(
+            MonitoringNotification.NOTIFICATION_ID,
+            MonitoringNotification.build(this, reading, showPersistentNotification),
+        )
         foregroundStarted = true
     }
 
@@ -281,6 +303,7 @@ class MonitoringService : LifecycleService() {
         const val ACTION_DOSE_RESET = "com.ngxyzaudax.radiacode.DOSE_RESET"
         const val ACTION_SPECTRUM_RESET = "com.ngxyzaudax.radiacode.SPECTRUM_RESET"
         const val ACTION_SYNC_CLOCK = "com.ngxyzaudax.radiacode.SYNC_CLOCK"
+        const val ACTION_FIND_DEVICE = "com.ngxyzaudax.radiacode.FIND_DEVICE"
         const val EXTRA_ADDRESS = "address"
         const val EXTRA_LABEL = "label"
         const val EXTRA_MODEL = "model"

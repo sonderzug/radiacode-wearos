@@ -14,18 +14,26 @@ import com.ngxyzaudax.radiacode.data.LiveReading
 import com.ngxyzaudax.radiacode.presentation.MainActivity
 
 internal object MonitoringNotification {
-    private const val CHANNEL_ID = "radiacode_monitor"
+    private const val VISIBLE_CHANNEL_ID = "radiacode_monitor"
+    private const val HIDDEN_CHANNEL_ID = "radiacode_monitor_hidden"
     const val NOTIFICATION_ID = 1
     private var lastPostedText: String? = null
 
     fun createChannel(context: Context): Unit {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "RadiaCode", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(VISIBLE_CHANNEL_ID, "RadiaCode", NotificationManager.IMPORTANCE_LOW),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(HIDDEN_CHANNEL_ID, "RadiaCode (hidden)", NotificationManager.IMPORTANCE_NONE),
         )
     }
 
-    fun build(context: Context, reading: LiveReading): Notification {
+    fun build(
+        context: Context,
+        reading: LiveReading,
+        showPersistentNotification: Boolean,
+    ): Notification {
         val launchIntent = PendingIntent.getActivity(
             context,
             0,
@@ -40,25 +48,32 @@ internal object MonitoringNotification {
         )
         val text = statusText(context, reading)
         lastPostedText = text
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val channelId = if (showPersistentNotification) VISIBLE_CHANNEL_ID else HIDDEN_CHANNEL_ID
+        val builder = NotificationCompat.Builder(context, channelId)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_radiacode)
             .setContentIntent(launchIntent)
             .setOngoing(true)
-        OngoingActivity.Builder(context, NOTIFICATION_ID, builder)
-            .setStaticIcon(R.drawable.ic_stat_radiacode)
-            .setTouchIntent(launchIntent)
-            .setStatus(Status.Builder().addPart("dose", Status.TextPart(text)).build())
-            .build()
-            .apply(context)
+        if (showPersistentNotification) {
+            OngoingActivity.Builder(context, NOTIFICATION_ID, builder)
+                .setStaticIcon(R.drawable.ic_stat_radiacode)
+                .setTouchIntent(launchIntent)
+                .setStatus(Status.Builder().addPart("dose", Status.TextPart(text)).build())
+                .build()
+                .apply(context)
+        }
         return builder.build()
     }
 
-    fun update(context: Context, reading: LiveReading): Unit {
+    fun update(
+        context: Context,
+        reading: LiveReading,
+        showPersistentNotification: Boolean,
+    ): Unit {
         if (statusText(context, reading) == lastPostedText) return
         context.getSystemService(NotificationManager::class.java)
-            .notify(NOTIFICATION_ID, build(context, reading))
+            .notify(NOTIFICATION_ID, build(context, reading, showPersistentNotification))
     }
 
     private fun statusText(context: Context, reading: LiveReading): String =

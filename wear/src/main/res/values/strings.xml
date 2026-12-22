@@ -9,6 +9,7 @@
     <string name="complication_battery_label">Battery</string>
     <string name="complication_temp_label">Temperature</string>
     <string name="complication_signal_label">Signal</string>
+    <string name="complication_find_device_label">Find RadiaCode</string>
     <string name="complication_history_label">Dose history</string>
     <string name="complication_dose_graph_label">Dose graph</string>
     <string name="complication_count_graph_label">Count graph</string>

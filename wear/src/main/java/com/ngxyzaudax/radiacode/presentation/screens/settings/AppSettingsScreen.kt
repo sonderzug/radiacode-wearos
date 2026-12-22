@@ -30,6 +30,16 @@ fun AppSettingsScreen(
                     onUpdate { current -> current.copy(autoReconnect = enabled) }
                 }
             }
+            item {
+                SettingToggleRow(
+                    this,
+                    transformationSpec,
+                    "Show persistent notification",
+                    settings.showPersistentNotification,
+                ) { enabled ->
+                    onUpdate { current -> current.copy(showPersistentNotification = enabled) }
+                }
+            }
         }
     }
 }
