@@ -19,8 +19,6 @@ import androidx.wear.protolayout.material3.button
 import androidx.wear.protolayout.material3.icon
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.material3.textDataCard
-import androidx.wear.protolayout.layout.androidImageResource
-import androidx.wear.protolayout.layout.imageResource
 import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.RequestBuilders
@@ -89,7 +87,7 @@ private fun MaterialScope.statusGrid(reading: LiveReading): LayoutElement =
                         ),
                         horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
                         iconContent = {
-                            icon(resource = imageResource(androidImageResource(R.drawable.ic_find_device)))
+                            icon(protoLayoutResourceId = R.drawable.ic_find_device)
                         },
                         labelContent = { text("Find".layoutString) },
                     )
