@@ -6,6 +6,7 @@ import com.ngxyzaudax.radiacode.ble.DiscoveredDevice
 import com.ngxyzaudax.radiacode.log.RadiaLog
 import com.ngxyzaudax.radiacode.protocol.Command
 import com.ngxyzaudax.radiacode.protocol.CountDisplayUnit
+import com.ngxyzaudax.radiacode.protocol.DataBufRecord
 import com.ngxyzaudax.radiacode.protocol.DeviceConfig
 import com.ngxyzaudax.radiacode.protocol.DoseDisplayUnit
 import com.ngxyzaudax.radiacode.protocol.ProtocolException
@@ -270,7 +271,14 @@ class RadiaCodeSession(
         val frame = decodeDataBuf(payload)
         if (!loggedDataBufDiagnostic) {
             loggedDataBufDiagnostic = true
-            val parsedGroups = frame.records.joinToString { "${it.header.entity}/${it.header.group}" }
+            val parsedGroups = frame.records.joinToString { record ->
+                val header = when (record) {
+                    is DataBufRecord.RealTime -> record.data.header
+                    is DataBufRecord.Rare -> record.data.header
+                    is DataBufRecord.Skipped -> record.header
+                }
+                "${header.entity}/${header.group}"
+            }
             val stoppedAt = frame.stoppedAt?.let { "${it.entity}/${it.group} (${it.kind})" } ?: "none"
             RadiaLog.info(
                 component,
